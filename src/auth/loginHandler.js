@@ -35,7 +35,7 @@ function handleLogin(req = {}) {
     status: 302,
     headers: {
       Location: AUTH_AREA_PATH,
-      "Set-Cookie": `${SESSION_COOKIE}=${sid}; HttpOnly; Path=/; SameSite=Lax`,
+      "Set-Cookie": `${SESSION_COOKIE}=${sid}; HttpOnly; Secure; Path=/; SameSite=Lax`,
     },
     body: "",
   };

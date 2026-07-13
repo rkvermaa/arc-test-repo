@@ -14,7 +14,7 @@ function hashPassword(password) {
 }
 
 function verifyPassword(password, stored) {
-  if (typeof stored !== "string") {
+  if (typeof password !== "string" || typeof stored !== "string") {
     return false;
   }
   const [scheme, saltHex, hashHex] = stored.split("$");
