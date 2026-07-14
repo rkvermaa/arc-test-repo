@@ -1,0 +1,5 @@
+# Per-worktree harness config (ports etc.); never belongs in the shared repo.
+.env
+
+# Cache produced by the import-linter `imports` gate.
+.import_linter_cache/
