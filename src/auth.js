@@ -12,7 +12,15 @@ function isValidEmailFormat(email) {
   return typeof email === "string" && EMAIL_RE.test(email);
 }
 
-function login({ email, password } = {}) {
+function login(credentials) {
+  // Tolerate any shape at this trust boundary — a non-object body must not throw.
+  const source =
+    credentials && typeof credentials === "object" ? credentials : {};
+  const { email: rawEmail, password } = source;
+
+  // Normalize once so format validation and lookup agree on the same value.
+  const email = typeof rawEmail === "string" ? rawEmail.trim() : rawEmail;
+
   // Ordering matters: validation errors (400) before credential checks so we never
   // leak whether an account exists via differing status codes.
   if (!email) {
@@ -21,14 +29,17 @@ function login({ email, password } = {}) {
   if (!isValidEmailFormat(email)) {
     return { status: 400, body: { error: "Invalid email format" } };
   }
-  if (!password) {
+  // A non-string password is treated the same as a missing one: it is a validation
+  // error and must never reach the hashing function (which would throw and crash).
+  if (typeof password !== "string" || password.length === 0) {
     return { status: 400, body: { error: "Password is required" } };
   }
 
   const user = findByEmail(email);
-  // Unknown email and wrong password return the identical response so the two are
-  // indistinguishable to the caller (no account enumeration).
-  if (!user || !verifyPassword(user, password)) {
+  // verifyPassword performs equivalent scrypt work even when the user is unknown,
+  // so unknown-email and wrong-password paths return the identical response AND take
+  // comparable time — indistinguishable to the caller (no account enumeration).
+  if (!verifyPassword(user, password)) {
     return { status: 401, body: { error: "Invalid email or password" } };
   }
 

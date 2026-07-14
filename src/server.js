@@ -40,23 +40,28 @@ function bearerToken(req) {
 
 function createServer() {
   return http.createServer(async (req, res) => {
-    if (req.method === "POST" && req.url === "/login") {
-      let body;
-      try {
-        body = await readJsonBody(req);
-      } catch {
-        return sendJson(res, 400, { error: "Invalid JSON body" });
+    // Defense in depth: no handler exception may escape and crash the process.
+    try {
+      if (req.method === "POST" && req.url === "/login") {
+        let body;
+        try {
+          body = await readJsonBody(req);
+        } catch {
+          return sendJson(res, 400, { error: "Invalid JSON body" });
+        }
+        const result = login(body);
+        return sendJson(res, result.status, result.body);
       }
-      const result = login(body);
-      return sendJson(res, result.status, result.body);
-    }
 
-    if (req.method === "GET" && req.url === "/me") {
-      const result = authenticate(bearerToken(req));
-      return sendJson(res, result.status, result.body);
-    }
+      if (req.method === "GET" && req.url === "/me") {
+        const result = authenticate(bearerToken(req));
+        return sendJson(res, result.status, result.body);
+      }
 
-    return sendJson(res, 404, { error: "Not found" });
+      return sendJson(res, 404, { error: "Not found" });
+    } catch {
+      return sendJson(res, 500, { error: "Internal server error" });
+    }
   });
 }
 

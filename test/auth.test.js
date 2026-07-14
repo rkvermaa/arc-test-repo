@@ -86,3 +86,40 @@ test("AC2: session token authenticates subsequent requests", () => {
   const bad = authenticate("bogus-token");
   assert.strictEqual(bad.status, 401);
 });
+
+// Regression (review critical): a non-string password must be rejected as a
+// validation error, never reach the hashing function and crash the process.
+test("non-string password returns 400 and never reaches hashing", () => {
+  for (const password of [123, {}, [], true]) {
+    const res = login({ email: "alice@example.com", password });
+    assert.strictEqual(res.status, 400);
+    assert.match(res.body.error, /password is required/i);
+  }
+});
+
+// Regression (review critical): non-object credentials must not throw.
+test("null / non-object credentials return 400 rather than throwing", () => {
+  assert.doesNotThrow(() => login(null));
+  assert.doesNotThrow(() => login("not-an-object"));
+  assert.strictEqual(login(null).status, 400);
+});
+
+// Regression (review minor): a whitespace-padded but otherwise valid registered
+// email is trimmed before both format validation and lookup, so it authenticates.
+test("whitespace-padded valid email is trimmed and authenticates", () => {
+  const res = login({ email: "  alice@example.com  ", password: "Correct1!" });
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(typeof res.body.token, "string");
+});
+
+// Regression (review/security important): the unknown-email path must perform the
+// same scrypt hashing work as the wrong-password path, so the two are
+// indistinguishable by timing (no account enumeration). scrypt at default cost
+// takes tens of ms; the buggy short-circuit returned in <1ms.
+test("AC4 timing: unknown-email path still performs hashing work", () => {
+  const start = Date.now();
+  const res = login({ email: "nobody@example.com", password: "Correct1!" });
+  const elapsed = Date.now() - start;
+  assert.strictEqual(res.status, 401);
+  assert.ok(elapsed > 5, `expected hashing work (>5ms) on unknown-email path, got ${elapsed}ms`);
+});

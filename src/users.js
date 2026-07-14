@@ -26,10 +26,21 @@ function findByEmail(email) {
   return users.find((u) => u.email === normalized);
 }
 
+// Fixed dummy credentials used when the email is unknown, so the not-found path
+// still runs a full scrypt hash + constant-time compare. This keeps unknown-email
+// and wrong-password requests indistinguishable by timing, not just by response
+// body (defeats account enumeration).
+const DUMMY_SALT = crypto.randomBytes(16);
+const DUMMY_HASH = hashPassword("timing-equalization-dummy", DUMMY_SALT);
+
 function verifyPassword(user, password) {
-  const candidate = hashPassword(password, user.salt);
+  const salt = user ? user.salt : DUMMY_SALT;
+  const expected = user ? user.hash : DUMMY_HASH;
+  const candidate = hashPassword(password, salt);
   // Both buffers are KEY_LENGTH, so lengths always match — constant-time compare.
-  return crypto.timingSafeEqual(candidate, user.hash);
+  const matches = crypto.timingSafeEqual(candidate, expected);
+  // An unknown user never authenticates, but the work above already happened.
+  return user ? matches : false;
 }
 
 module.exports = { findByEmail, verifyPassword };

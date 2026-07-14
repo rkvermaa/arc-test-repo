@@ -1,0 +1,8 @@
+# Harness-injected, worktree-specific config — not part of the story
+.env
+
+# Gate feedback files written by the arc pipeline
+.arc-feedback
+.arc-feedback-review
+.arc-feedback-security
+.arc-feedback-duplication

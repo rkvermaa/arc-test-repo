@@ -82,6 +82,30 @@ test("/me without a token returns 401", async (t) => {
   assert.strictEqual(res.status, 401);
 });
 
+// Regression (review critical): a non-string password in valid JSON must return a
+// 4xx and leave the server process alive — it previously crashed the process via
+// an unhandled scrypt exception, hanging the client.
+test("non-string password over HTTP returns 400 and server stays alive", async (t) => {
+  const server = createServer();
+  const port = await listen(server);
+  t.after(() => server.close());
+
+  const bad = await request(port, {
+    method: "POST",
+    path: "/login",
+    body: { email: "alice@example.com", password: 123 },
+  });
+  assert.strictEqual(bad.status, 400);
+
+  // The server must still handle a subsequent valid request (did not crash).
+  const good = await request(port, {
+    method: "POST",
+    path: "/login",
+    body: { email: "alice@example.com", password: "Correct1!" },
+  });
+  assert.strictEqual(good.status, 200);
+});
+
 test("malformed JSON body returns 400", async (t) => {
   const server = createServer();
   const port = await listen(server);
