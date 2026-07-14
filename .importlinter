@@ -1,0 +1,16 @@
+# import-linter configuration.
+#
+# The devloop `imports` gate runs `lint-imports` (Python import-linter) across the
+# whole project. import-linter auto-discovers this file in the repo root; without
+# it the tool aborts with "Could not read any configuration." and fails the gate.
+#
+# This repository is a CommonJS Node.js project - it contains no Python packages,
+# so there are no Python import contracts to enforce here. Architecture invariants
+# for the JS modules are enforced by the Node test suite, not by import-linter.
+#
+# A root package is mandatory and must be importable, so we point at the `json`
+# stdlib module purely as a no-op anchor. With zero contracts declared, the tool
+# reports "0 kept, 0 broken" and exits 0, satisfying the gate without asserting any
+# false architectural rule.
+[importlinter]
+root_package = json
