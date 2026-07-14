@@ -14,14 +14,26 @@
 function createLoginForm(document) {
   const form = document.createElement("form");
 
+  const emailLabel = document.createElement("label");
+  emailLabel.setAttribute("for", "login-email");
+  emailLabel.textContent = "Email";
+  form.appendChild(emailLabel);
+
   const email = document.createElement("input");
   email.type = "email";
   email.name = "email";
+  email.id = "login-email";
   form.appendChild(email);
+
+  const passwordLabel = document.createElement("label");
+  passwordLabel.setAttribute("for", "login-password");
+  passwordLabel.textContent = "Password";
+  form.appendChild(passwordLabel);
 
   const password = document.createElement("input");
   password.type = "password";
   password.name = "password";
+  password.id = "login-password";
   form.appendChild(password);
 
   const submit = document.createElement("button");

@@ -86,6 +86,24 @@ test("password field masks input via type=password", () => {
   assert.strictEqual(password.type, "password");
 });
 
+// A11y - each input has an associated <label> providing an accessible name.
+function hasLabel(form, input) {
+  if (!input || !input.id) return false;
+  const label = form.querySelector(`label[for="${input.id}"]`);
+  return !!label && label.textContent.trim().length > 0;
+}
+
+test("email and password inputs have associated labels", () => {
+  const { form } = mount();
+  const email = form.querySelector('input[type="email"]');
+  const password = form.querySelector('input[type="password"]');
+  assert.ok(hasLabel(form, email), "email input should have a <label for=...>");
+  assert.ok(
+    hasLabel(form, password),
+    "password input should have a <label for=...>"
+  );
+});
+
 // AC7 - Email field accepts text input of email format
 test("email field accepts email-format text", () => {
   const { form } = mount();
