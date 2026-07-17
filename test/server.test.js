@@ -98,6 +98,20 @@ test("server: malformed JSON body returns 400", async (t) => {
   assert.strictEqual(res.status, 400);
 });
 
+test("server: oversized request body is rejected with 413", async (t) => {
+  const { base, close } = await startServer();
+  t.after(close);
+
+  // Body well beyond the 1MB cap.
+  const huge = "x".repeat(2 * 1024 * 1024);
+  const res = await fetch(`${base}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: huge, password: "x" }),
+  });
+  assert.strictEqual(res.status, 413);
+});
+
 test("server: unknown route returns 404", async (t) => {
   const { base, close } = await startServer();
   t.after(close);

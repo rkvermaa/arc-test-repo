@@ -57,6 +57,27 @@ test("AC5: unregistered email returns 401 with the same invalid message (no enum
   assert.strictEqual(body.error, wrongPw.body.error, "same message for unknown email and wrong password");
 });
 
+test("AC5 hardening: unknown email still runs a password verification (no timing enumeration)", () => {
+  const passwords = require("../src/auth/passwords.js");
+  const original = passwords.verifyPassword;
+  let calls = 0;
+  passwords.verifyPassword = (plain, stored) => {
+    calls += 1;
+    return original(plain, stored);
+  };
+  try {
+    const unknown = login({ email: "nobody@example.com", password: "anything" });
+    assert.strictEqual(unknown.status, 401);
+    assert.strictEqual(
+      calls,
+      1,
+      "verifyPassword must run even when the email is unknown, so the found/not-found paths take equivalent time"
+    );
+  } finally {
+    passwords.verifyPassword = original;
+  }
+});
+
 test("AC6: email lookup is case-insensitive and password is still evaluated", () => {
   const ok = login({ email: "USER@Example.com", password: SEED_PASSWORD });
   assert.strictEqual(ok.status, 200, "matched despite casing");

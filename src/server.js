@@ -16,13 +16,38 @@ function sendJson(res, status, body) {
   res.end(payload);
 }
 
-// Read and JSON-parse the request body. Rejects on invalid JSON.
+// Reject bodies larger than this to bound memory on the public login endpoint.
+const MAX_BODY_BYTES = 1024 * 1024; // 1MB
+
+// Sentinel error so callers can distinguish "too large" from "malformed JSON".
+class PayloadTooLargeError extends Error {}
+
+// Read and JSON-parse the request body. Rejects on invalid JSON, and on bodies
+// exceeding MAX_BODY_BYTES (with a PayloadTooLargeError).
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let size = 0;
+    let tooLarge = false;
+    req.on("data", (chunk) => {
+      if (tooLarge) {
+        // Keep draining but discard so memory stays bounded and the socket can
+        // still flush the 413 response instead of being reset.
+        return;
+      }
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        tooLarge = true;
+        reject(new PayloadTooLargeError());
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("error", reject);
     req.on("end", () => {
+      if (tooLarge) {
+        return;
+      }
       const raw = Buffer.concat(chunks).toString("utf8").trim();
       if (raw === "") {
         resolve({});
@@ -47,7 +72,11 @@ async function handleLogin(req, res) {
   let body;
   try {
     body = await readJsonBody(req);
-  } catch {
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      sendJson(res, 413, { error: "Request body too large" });
+      return;
+    }
     sendJson(res, 400, { error: "Invalid JSON body" });
     return;
   }
