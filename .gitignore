@@ -1,0 +1,2 @@
+# Environment-specific runtime config (ports, secrets) - never commit.
+.env
