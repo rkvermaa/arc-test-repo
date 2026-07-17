@@ -45,12 +45,15 @@ test("renders a visible 'Forgot password' link", () => {
 });
 
 // AC5 - Clicking "Forgot password" causes no navigation or action
-test("'Forgot password' link is non-functional (placeholder href, no handlers)", () => {
+test("'Forgot password' link is truly inert (no href, no handlers)", () => {
   const html = renderLoginPage();
   const anchor = html.match(/<a[^>]*>\s*Forgot password\s*<\/a>/i)[0];
-  // Placeholder href with no real destination.
-  assert.match(anchor, /href="#"/i);
+  // No href at all: an anchor without href performs no navigation and,
+  // unlike href="#", does not update the URL hash or scroll to top.
+  assert.doesNotMatch(anchor, /href=/i);
   // No navigation/action attributes.
   assert.doesNotMatch(anchor, /onclick=/i);
   assert.doesNotMatch(anchor, /target=/i);
+  // Retains link semantics for assistive technology.
+  assert.match(anchor, /role="link"/i);
 });
