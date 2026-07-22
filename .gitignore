@@ -1,2 +1,4 @@
 node_modules/
 .env
+.arc/
+.arc-base-commit

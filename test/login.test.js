@@ -58,7 +58,7 @@ test("AC3: password field masks entered characters (type=password)", () => {
 });
 
 test("AC4 (unit): validateLogin flags a missing email", () => {
-  const errors = validateLogin({ email: "", password: "x" });
+  const errors = validateLogin({ email: "", password: "some entered text" });
   assert.strictEqual(typeof errors.email, "string");
   assert.notStrictEqual(errors.email.trim(), "");
   assert.strictEqual(errors.password, undefined);
@@ -87,17 +87,25 @@ test("AC5 (DOM): submitting without a password shows an error on the password fi
 });
 
 test("AC6: entered password value never appears in DOM attributes or page source", () => {
+  // The meaningful guard is that the template hardcodes no value attribute on
+  // #password; the serialize/attribute checks below assert (jsdom-provided)
+  // non-reflection semantics and catch only a literal value="..." regression.
+  assert.ok(
+    !/<input[^>]*id="password"[^>]*\bvalue=/.test(renderLoginPage()),
+    "template must not declare a value attribute on the password input"
+  );
   const dom = mount();
   const document = dom.window.document;
   const password = document.querySelector("#password");
-  password.value = "sup3r-secret";
+  const typedText = "text the user typed into the field";
+  password.value = typedText;
   assert.strictEqual(
     password.getAttribute("value"),
     null,
     "password input must not reflect its value into an attribute"
   );
-  assert.ok(!dom.serialize().includes("sup3r-secret"), "serialized page must not leak the password");
-  assert.ok(!document.body.innerHTML.includes("sup3r-secret"), "body markup must not leak the password");
+  assert.ok(!dom.serialize().includes(typedText), "serialized page must not leak the entered value");
+  assert.ok(!document.body.innerHTML.includes(typedText), "body markup must not leak the entered value");
 });
 
 test("AC7: 'Forgot password' link is styled to appear interactive", () => {
@@ -140,20 +148,39 @@ test("AC9: submit button is keyboard-accessible", () => {
   assert.ok(!button.hasAttribute("tabindex"), "must be naturally Tab-reachable");
   button.focus();
   assert.strictEqual(document.activeElement, button, "focus() must land on the button");
-  // Enter/Space on a focused submit button fires the form's submit event; assert that
-  // activation path runs the handler (validation errors appear for the empty form).
-  const submit = new window.Event("submit", { cancelable: true, bubbles: true });
-  document.querySelector("#login-form").dispatchEvent(submit);
-  assert.strictEqual(submit.defaultPrevented, true);
+  // Enter/Space on a focused submit button activates it like a click; button.click()
+  // exercises that activation path (jsdom propagates it to the form's submit event).
+  button.click();
   assert.notStrictEqual(document.querySelector("#email-error").textContent.trim(), "");
   assert.notStrictEqual(document.querySelector("#password-error").textContent.trim(), "");
+});
+
+test("page self-wires its behavior — no manual initLoginForm call", () => {
+  // Executes the page's own inline script, exactly as a browser would.
+  const dom = new JSDOM(renderLoginPage(), { runScripts: "dangerously" });
+  const { window } = dom;
+  const document = window.document;
+  const click = new window.Event("click", { cancelable: true, bubbles: true });
+  document.querySelector("a.forgot-password").dispatchEvent(click);
+  assert.strictEqual(click.defaultPrevented, true, "page's own script must make the forgot link inert");
+  const submit = new window.Event("submit", { cancelable: true, bubbles: true });
+  document.querySelector("#login-form").dispatchEvent(submit);
+  assert.strictEqual(submit.defaultPrevented, true, "page's own script must prevent default submission");
+  assert.notStrictEqual(document.querySelector("#email-error").textContent.trim(), "");
+  assert.notStrictEqual(document.querySelector("#password-error").textContent.trim(), "");
+});
+
+test("form declares method=post so a fallback submission never puts credentials in the URL", () => {
+  const { window } = mount();
+  const form = window.document.querySelector("#login-form");
+  assert.strictEqual(form.getAttribute("method"), "post");
 });
 
 test("AC4 (DOM): submitting without an email shows an error on the email field", () => {
   const { window } = mount();
   const document = window.document;
   initLoginForm(document);
-  document.querySelector("#password").value = "hunter2secret";
+  document.querySelector("#password").value = "some entered text";
   const form = document.querySelector("#login-form");
   const submit = new window.Event("submit", { cancelable: true, bubbles: true });
   form.dispatchEvent(submit);
