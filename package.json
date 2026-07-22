@@ -4,6 +4,6 @@
   "private": true,
   "description": "Sandbox repo for exercising the arc Jira-to-implementation pipeline.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }
