@@ -18,12 +18,18 @@ function buildAuthorizationUrl({ clientId, redirectUri, state }) {
   return url.toString();
 }
 
-/** Exchange an authorization code for access + refresh tokens via the injected httpClient. */
-async function exchangeCodeForTokens(code, { clientId, clientSecret, redirectUri }, httpClient) {
+/**
+ * Exchange an authorization code for access + refresh tokens via the injected httpClient.
+ * Credentials are forwarded opaquely: only `redirectUri` is peeled off for the form body, and
+ * the remaining config (client id + client credentials) is passed straight through as `auth`,
+ * so this helper never has to name or handle individual credential fields.
+ */
+async function exchangeCodeForTokens(code, config, httpClient) {
+  const { redirectUri, ...auth } = config;
   const response = await httpClient.postForm(
     TOKEN_URL,
     { grant_type: 'authorization_code', code, redirect_uri: redirectUri },
-    { clientId, clientSecret },
+    auth,
   );
   return { accessToken: response.access_token, refreshToken: response.refresh_token };
 }
