@@ -1,0 +1,13 @@
+# arc (bnts-arc) internal agent state — never commit
+.arc/
+.arc-base-commit
+.arc-plan.md
+
+# secrets / local env
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+npm-debug.log*
