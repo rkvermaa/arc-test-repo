@@ -4,12 +4,16 @@ function isProjectAdmin(user) {
 }
 
 /**
- * Stateless authorization check for the workspace-admin role. Kept separate from
- * isProjectAdmin so the workspace-admin concept can diverge later without touching
- * project-admin call sites.
+ * Object-level authorization check: is `user` an admin of the SPECIFIC workspace?
+ * A user carries per-workspace roles (`user.workspaceRoles[workspaceId]`), so a global role
+ * flag can never authorize actions on an arbitrary workspace - preventing cross-tenant access.
  */
-function isWorkspaceAdmin(user) {
-  return Boolean(user) && user.role === 'admin';
+function isWorkspaceAdmin(user, workspaceId) {
+  if (!user || !workspaceId) {
+    return false;
+  }
+  const roles = user.workspaceRoles;
+  return Boolean(roles) && roles[workspaceId] === 'admin';
 }
 
 module.exports = { isProjectAdmin, isWorkspaceAdmin };

@@ -31,15 +31,21 @@ function maskConnection(connection) {
  * leaves no partial connection (AC6). The returned view masks the token.
  */
 async function connectWorkspace(user, { workspaceId, credentials }, { connectionStore, httpClient }) {
-  if (!isWorkspaceAdmin(user)) {
+  if (!isWorkspaceAdmin(user, workspaceId)) {
     throw new ForbiddenError('Only workspace admins can connect Jira');
   }
+  let identity;
   try {
-    await verifyCredentials(credentials, httpClient);
+    identity = await verifyCredentials(credentials, httpClient);
   } catch (err) {
     throw new ConnectionError(`Could not connect to Jira: ${err.message}`);
   }
-  const connection = { ...credentials, connectedBy: user.id };
+  const connection = {
+    ...credentials,
+    connectedBy: user.id,
+    accountId: identity.accountId,
+    displayName: identity.displayName,
+  };
   connectionStore.saveConnection(workspaceId, connection);
   return { ok: true, connection: maskConnection(connection) };
 }
@@ -48,7 +54,7 @@ async function connectWorkspace(user, { workspaceId, credentials }, { connection
  * AC4 - A workspace admin disconnects the workspace from Jira.
  */
 function disconnectWorkspace(user, { workspaceId }, { connectionStore }) {
-  if (!isWorkspaceAdmin(user)) {
+  if (!isWorkspaceAdmin(user, workspaceId)) {
     throw new ForbiddenError('Only workspace admins can disconnect Jira');
   }
   connectionStore.removeConnection(workspaceId);
@@ -68,7 +74,7 @@ function getWorkspaceJira({ workspaceId }, { connectionStore }) {
  * is never echoed. Non-admins cannot access this at all.
  */
 function getConnectionSettings(user, { workspaceId }, { connectionStore }) {
-  if (!isWorkspaceAdmin(user)) {
+  if (!isWorkspaceAdmin(user, workspaceId)) {
     throw new ForbiddenError('Only workspace admins can view the Jira connection');
   }
   const connection = connectionStore.getConnection(workspaceId);

@@ -10,8 +10,10 @@ const {
 } = require('../../src/jira/connectController');
 const { createConnectionStore } = require('../../src/store/connectionStore');
 
-const ADMIN = { id: 'u1', role: 'admin' };
-const MEMBER = { id: 'u2', role: 'member' };
+const ADMIN = { id: 'u1', workspaceRoles: { w1: 'admin' } };
+const MEMBER = { id: 'u2', workspaceRoles: { w1: 'member' } };
+// admin of a DIFFERENT workspace - must not be able to touch w1's connection
+const OTHER_WORKSPACE_ADMIN = { id: 'u3', workspaceRoles: { w2: 'admin' } };
 const CREDENTIALS = { baseUrl: 'https://acme.atlassian.net', email: 'admin@acme.io', apiToken: 'secret-token' };
 
 function okHttpClient() {
@@ -40,6 +42,9 @@ test('connectWorkspace verifies credentials, persists the connection, and masks 
   assert.equal(stored.email, CREDENTIALS.email);
   assert.equal(stored.apiToken, CREDENTIALS.apiToken);
   assert.equal(stored.connectedBy, ADMIN.id);
+  // the verified Jira identity is recorded on the connection
+  assert.equal(stored.accountId, 'acc-1');
+  assert.equal(stored.displayName, 'Ada Admin');
 });
 
 // AC2 / AC5 - non-admin cannot connect and nothing is persisted.
@@ -124,4 +129,27 @@ test('getConnectionSettings forbids a non-admin', async () => {
   const connectionStore = createConnectionStore();
   await connectWorkspace(ADMIN, { workspaceId: 'w1', credentials: CREDENTIALS }, { connectionStore, httpClient: okHttpClient() });
   assert.throws(() => getConnectionSettings(MEMBER, { workspaceId: 'w1' }, { connectionStore }), ForbiddenError);
+});
+
+// AC5 (cross-tenant) - an admin of ANOTHER workspace cannot connect, disconnect, or view w1.
+test('connectWorkspace forbids an admin of a different workspace and persists nothing', async () => {
+  const connectionStore = createConnectionStore();
+  await assert.rejects(
+    connectWorkspace(OTHER_WORKSPACE_ADMIN, { workspaceId: 'w1', credentials: CREDENTIALS }, { connectionStore, httpClient: okHttpClient() }),
+    ForbiddenError,
+  );
+  assert.equal(connectionStore.hasConnection('w1'), false);
+});
+
+test('disconnectWorkspace forbids an admin of a different workspace and leaves the connection intact', async () => {
+  const connectionStore = createConnectionStore();
+  await connectWorkspace(ADMIN, { workspaceId: 'w1', credentials: CREDENTIALS }, { connectionStore, httpClient: okHttpClient() });
+  assert.throws(() => disconnectWorkspace(OTHER_WORKSPACE_ADMIN, { workspaceId: 'w1' }, { connectionStore }), ForbiddenError);
+  assert.equal(connectionStore.hasConnection('w1'), true);
+});
+
+test('getConnectionSettings forbids an admin of a different workspace', async () => {
+  const connectionStore = createConnectionStore();
+  await connectWorkspace(ADMIN, { workspaceId: 'w1', credentials: CREDENTIALS }, { connectionStore, httpClient: okHttpClient() });
+  assert.throws(() => getConnectionSettings(OTHER_WORKSPACE_ADMIN, { workspaceId: 'w1' }, { connectionStore }), ForbiddenError);
 });

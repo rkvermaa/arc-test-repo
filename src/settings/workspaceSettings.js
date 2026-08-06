@@ -13,12 +13,13 @@ const DISCONNECT_ACTION = {
 };
 
 /**
- * Build the workspace settings view-model. Only a workspace admin gets any management
- * surface (AC5); the connect/disconnect actions are mutually exclusive based on whether the
- * workspace already has a Jira connection (AC1/AC4).
+ * Build the workspace settings view-model. Only an admin of THIS workspace gets any
+ * management surface (AC5); the connect/disconnect actions are mutually exclusive based on
+ * whether the workspace already has a Jira connection (AC1/AC4). Deps are passed as the third
+ * argument, matching the connectController functions.
  */
-function getWorkspaceSettings(user, { workspaceId, connectionStore }) {
-  if (!isWorkspaceAdmin(user)) {
+function getWorkspaceSettings(user, { workspaceId }, { connectionStore }) {
+  if (!isWorkspaceAdmin(user, workspaceId)) {
     return { connectJiraAction: null, disconnectJiraAction: null };
   }
   const connected = connectionStore.hasConnection(workspaceId);
