@@ -72,6 +72,29 @@ test('connectWorkspace raises ConnectionError on a failed credential check and p
   assert.equal(connectionStore.hasConnection('w1'), false);
 });
 
+// Security (SSRF) - a malicious/internal baseUrl is rejected as a ConnectionError, no outbound
+// request is issued, and nothing is persisted.
+test('connectWorkspace rejects an internal base URL without issuing a request and persists nothing', async () => {
+  const connectionStore = createConnectionStore();
+  const calls = [];
+  const spyClient = {
+    async get(url, auth) {
+      calls.push({ url, auth });
+      return { accountId: 'acc-1', displayName: 'Ada Admin' };
+    },
+  };
+  await assert.rejects(
+    connectWorkspace(
+      ADMIN,
+      { workspaceId: 'w1', credentials: { baseUrl: 'http://169.254.169.254', email: 'admin@acme.io', apiToken: 'tok' } },
+      { connectionStore, httpClient: spyClient },
+    ),
+    ConnectionError,
+  );
+  assert.equal(calls.length, 0, 'must not issue any outbound request to an internal address');
+  assert.equal(connectionStore.hasConnection('w1'), false);
+});
+
 // AC3 - once connected the Jira instance is available to all boards with no per-user auth.
 test('getWorkspaceJira resolves the connection with no user argument (all boards, no per-user auth)', async () => {
   const connectionStore = createConnectionStore();
