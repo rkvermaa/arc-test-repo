@@ -8,6 +8,11 @@ const {
   TOKEN_URL,
 } = require('../../src/bitbucket/oauth');
 
+test('AUTHORIZE_URL and TOKEN_URL resolve to the real Bitbucket OAuth2 endpoints', () => {
+  assert.equal(AUTHORIZE_URL, 'https://bitbucket.org/site/oauth2/authorize');
+  assert.equal(TOKEN_URL, 'https://bitbucket.org/site/oauth2/access_token');
+});
+
 test('createState returns a non-empty unique hex string', () => {
   const a = createState();
   const b = createState();
