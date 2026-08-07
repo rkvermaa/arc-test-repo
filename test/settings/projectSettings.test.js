@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { getProjectSettings } = require('../../src/settings/projectSettings');
+const { disconnectRepo, replaceRepo } = require('../../src/bitbucket/repoController');
 const { createTokenStore } = require('../../src/store/tokenStore');
 const { createRepoStore } = require('../../src/store/repoStore');
 
@@ -61,7 +62,7 @@ test('admin with no connected repo gets no repo actions', () => {
   assert.deepEqual(view.repoActions, []);
 });
 
-// AC5: non-admin member -> repo may be shown but disconnect/replace controls are not available
+// AC4: non-admin member -> repo may be shown but disconnect/replace controls are not available
 test('non-admin member sees the connected repo but no repo actions', () => {
   const view = getProjectSettings(member, {
     tokenStore: createTokenStore(),
@@ -70,4 +71,31 @@ test('non-admin member sees the connected repo but no repo actions', () => {
   });
   assert.deepEqual(view.connectedRepo, { workspace: 'acme', repoSlug: 'web', fullName: 'acme/web' });
   assert.deepEqual(view.repoActions, []);
+});
+
+// AC2: after an admin confirms the disconnection, the settings page reflects that no repo is connected
+test('settings page reflects no connected repo after an admin disconnects', () => {
+  const tokenStore = createTokenStore();
+  const repoStore = repoStoreWith('p1');
+
+  disconnectRepo(admin, { projectId: 'p1', repoStore });
+
+  const view = getProjectSettings(admin, { tokenStore, repoStore, projectId: 'p1' });
+  assert.equal(view.connectedRepo, null);
+  assert.deepEqual(view.repoActions, []);
+});
+
+// AC3: after an admin confirms a replacement, the settings page displays the newly connected repo
+test('settings page displays the newly connected repo after an admin replaces it', () => {
+  const tokenStore = createTokenStore();
+  const repoStore = repoStoreWith('p1');
+
+  replaceRepo(admin, { projectId: 'p1', repo: { workspace: 'acme', repoSlug: 'api' }, repoStore });
+
+  const view = getProjectSettings(admin, { tokenStore, repoStore, projectId: 'p1' });
+  assert.deepEqual(view.connectedRepo, { workspace: 'acme', repoSlug: 'api', fullName: 'acme/api' });
+  assert.deepEqual(view.repoActions, [
+    { id: 'disconnect-bitbucket-repo', label: 'Disconnect' },
+    { id: 'replace-bitbucket-repo', label: 'Replace' },
+  ]);
 });
