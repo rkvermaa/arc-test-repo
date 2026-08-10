@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildForgotPasswordView, FORGOT_PASSWORD_PATH } = require('../../src/auth/forgotPasswordView');
+const { buildForgotPasswordView } = require('../../src/auth/forgotPasswordView');
+const { FORGOT_PASSWORD_PATH } = require('../../src/auth/routes');
 
 test('forgot-password view displays an email input field', () => {
   const view = buildForgotPasswordView();

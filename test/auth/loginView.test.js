@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildLoginView } = require('../../src/auth/loginView');
-const { FORGOT_PASSWORD_PATH } = require('../../src/auth/forgotPasswordView');
+const { FORGOT_PASSWORD_PATH } = require('../../src/auth/routes');
 
 test('forgot-password path constant is /forgot-password', () => {
   assert.equal(FORGOT_PASSWORD_PATH, '/forgot-password');

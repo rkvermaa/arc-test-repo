@@ -1,4 +1,4 @@
-const FORGOT_PASSWORD_PATH = '/forgot-password';
+const { FORGOT_PASSWORD_PATH } = require('./routes');
 
 /** View-model for the forgot-password page: an email input and a submit action. */
 function buildForgotPasswordView() {
@@ -8,4 +8,4 @@ function buildForgotPasswordView() {
   };
 }
 
-module.exports = { FORGOT_PASSWORD_PATH, buildForgotPasswordView };
+module.exports = { buildForgotPasswordView };

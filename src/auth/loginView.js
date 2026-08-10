@@ -1,4 +1,4 @@
-const { FORGOT_PASSWORD_PATH } = require('./forgotPasswordView');
+const { FORGOT_PASSWORD_PATH } = require('./routes');
 
 /** View-model for the login page: advertises the forgot-password entry point. */
 function buildLoginView() {
