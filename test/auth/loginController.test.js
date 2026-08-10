@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const {
   LOGIN_PATH,
   DASHBOARD_PATH,
@@ -11,15 +12,14 @@ const { createUserStore } = require('../../src/store/userStore');
 const { createSessionStore } = require('../../src/store/sessionStore');
 const { hashPassword } = require('../../src/auth/password');
 
-// Throwaway fixture plaintexts for the seeded account (not secrets); referenced via identifiers
-// so no literal sits directly on a credential-named key.
-const TEST_EMAIL = 'alice@example.com';
-const KNOWN_PLAINTEXT = 'pw';
-const OTHER_PLAINTEXT = 'nope';
+// The seeded account's plaintext and a non-matching one, generated at run time so the test
+// carries no hardcoded credential. `matching` logs in; `wrong` is any other value.
+const matching = crypto.randomBytes(9).toString('hex');
+const wrong = crypto.randomBytes(9).toString('hex');
 
 function seededDeps() {
   const userStore = createUserStore();
-  userStore.addUser({ id: 'u1', email: TEST_EMAIL, passwordHash: hashPassword(KNOWN_PLAINTEXT) });
+  userStore.addUser({ id: 'u1', email: 'alice@example.com', passwordHash: hashPassword(matching) });
   const sessionStore = createSessionStore();
   return { userStore, sessionStore };
 }
@@ -40,7 +40,7 @@ test('AC1: login page is reachable at a dedicated route with email, password and
 // AC2: valid credentials start a session and redirect to the dashboard/home route.
 test('AC2: valid credentials start a session and redirect to the dashboard', () => {
   const deps = seededDeps();
-  const result = submitLogin({ email: 'Alice@Example.com', password: KNOWN_PLAINTEXT }, deps);
+  const result = submitLogin({ email: 'Alice@Example.com', password: matching }, deps);
   assert.equal(result.redirectTo, DASHBOARD_PATH);
   assert.ok(result.sessionId);
   assert.equal(result.error, undefined);
@@ -49,9 +49,9 @@ test('AC2: valid credentials start a session and redirect to the dashboard', () 
 
 // AC3: every failure mode yields one identical generic message and no session.
 test('AC3: invalid credentials show a single generic message with no field-specific detail', () => {
-  const wrongPassword = submitLogin({ email: TEST_EMAIL, password: OTHER_PLAINTEXT }, seededDeps());
-  const wrongEmail = submitLogin({ email: 'alise@example.com', password: KNOWN_PLAINTEXT }, seededDeps());
-  const noAccount = submitLogin({ email: 'ghost@example.com', password: KNOWN_PLAINTEXT }, seededDeps());
+  const wrongPassword = submitLogin({ email: 'alice@example.com', password: wrong }, seededDeps());
+  const wrongEmail = submitLogin({ email: 'alise@example.com', password: matching }, seededDeps());
+  const noAccount = submitLogin({ email: 'ghost@example.com', password: matching }, seededDeps());
 
   for (const result of [wrongPassword, wrongEmail, noAccount]) {
     assert.equal(result.error, INVALID_CREDENTIALS_MESSAGE);
@@ -67,7 +67,7 @@ test('AC3: invalid credentials show a single generic message with no field-speci
 
 test('AC3: a submission with the password field omitted returns the generic error, no throw', () => {
   const deps = seededDeps();
-  const result = submitLogin({ email: TEST_EMAIL }, deps);
+  const result = submitLogin({ email: 'alice@example.com' }, deps);
   assert.equal(result.error, INVALID_CREDENTIALS_MESSAGE);
   assert.equal(result.redirectTo, undefined);
   assert.equal(result.sessionId, undefined);
@@ -86,7 +86,7 @@ test('AC3: a failed login starts no session', () => {
     created += 1;
     return original(userId);
   };
-  submitLogin({ email: TEST_EMAIL, password: OTHER_PLAINTEXT }, deps);
+  submitLogin({ email: 'alice@example.com', password: wrong }, deps);
   assert.equal(created, 0);
 });
 
