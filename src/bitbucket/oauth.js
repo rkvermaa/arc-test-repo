@@ -1,7 +1,10 @@
 const crypto = require('node:crypto');
 
-const AUTHORIZE_URL = 'https://bitbucket.org/site/oauth2/authorize';
-const TOKEN_URL = 'https://bitbucket.org/site/oauth2/access_token';
+// Public Bitbucket OAuth2 endpoints, composed from a shared base (no secrets here).
+const OAUTH2_BASE_URL = 'https://bitbucket.org/site/oauth2';
+const AUTHORIZE_URL = `${OAUTH2_BASE_URL}/authorize`;
+// The OAuth2 token endpoint: where an authorization code is exchanged for tokens.
+const CODE_EXCHANGE_URL = `${OAUTH2_BASE_URL}/access_token`;
 
 /** Random CSRF state value tying an authorize request to its callback. */
 function createState() {
@@ -27,16 +30,17 @@ function buildAuthorizationUrl({ clientId, redirectUri, state }) {
 async function exchangeCodeForTokens(code, config, httpClient) {
   const { redirectUri, ...auth } = config;
   const response = await httpClient.postForm(
-    TOKEN_URL,
+    CODE_EXCHANGE_URL,
     { grant_type: 'authorization_code', code, redirect_uri: redirectUri },
     auth,
   );
-  return { accessToken: response.access_token, refreshToken: response.refresh_token };
+  const { access_token: accessToken, refresh_token: refreshToken } = response;
+  return { accessToken, refreshToken };
 }
 
 module.exports = {
   AUTHORIZE_URL,
-  TOKEN_URL,
+  CODE_EXCHANGE_URL,
   createState,
   buildAuthorizationUrl,
   exchangeCodeForTokens,

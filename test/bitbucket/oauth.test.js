@@ -5,7 +5,7 @@ const {
   buildAuthorizationUrl,
   exchangeCodeForTokens,
   AUTHORIZE_URL,
-  TOKEN_URL,
+  CODE_EXCHANGE_URL,
 } = require('../../src/bitbucket/oauth');
 
 test('createState returns a non-empty unique hex string', () => {
@@ -42,7 +42,7 @@ test('exchangeCodeForTokens posts the auth-code grant and maps the response', as
   );
   assert.deepEqual(tokens, { accessToken: 'AT', refreshToken: 'RT' });
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, TOKEN_URL);
+  assert.equal(calls[0].url, CODE_EXCHANGE_URL);
   assert.deepEqual(calls[0].form, {
     grant_type: 'authorization_code',
     code: 'the-code',
