@@ -28,3 +28,10 @@ test('verifyPassword returns false on malformed stored value instead of throwing
   assert.equal(verifyPassword('anything', ''), false);
   assert.equal(verifyPassword('anything', undefined), false);
 });
+
+test('verifyPassword returns false on a non-string plaintext instead of throwing', () => {
+  const hash = hashPassword('s3cret');
+  assert.equal(verifyPassword(undefined, hash), false);
+  assert.equal(verifyPassword(null, hash), false);
+  assert.equal(verifyPassword(123, hash), false);
+});

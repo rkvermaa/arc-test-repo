@@ -14,7 +14,7 @@ function hashPassword(plain) {
  * Returns false (never throws) on any malformed/mismatched stored value.
  */
 function verifyPassword(plain, stored) {
-  if (typeof stored !== 'string') {
+  if (typeof plain !== 'string' || typeof stored !== 'string') {
     return false;
   }
   const [saltHex, derivedHex] = stored.split(':');

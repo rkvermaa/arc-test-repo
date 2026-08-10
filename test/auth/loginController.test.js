@@ -59,6 +59,19 @@ test('AC3: invalid credentials show a single generic message with no field-speci
   );
 });
 
+test('AC3: a submission with the password field omitted returns the generic error, no throw', () => {
+  const deps = seededDeps();
+  const result = submitLogin({ email: 'alice@example.com' }, deps);
+  assert.equal(result.error, INVALID_CREDENTIALS_MESSAGE);
+  assert.equal(result.redirectTo, undefined);
+  assert.equal(result.sessionId, undefined);
+});
+
+test('AC3: a submission with no fields at all returns the generic error, no throw', () => {
+  const result = submitLogin({}, seededDeps());
+  assert.equal(result.error, INVALID_CREDENTIALS_MESSAGE);
+});
+
 test('AC3: a failed login starts no session', () => {
   const deps = seededDeps();
   let created = 0;
