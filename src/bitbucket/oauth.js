@@ -1,7 +1,9 @@
 const crypto = require('node:crypto');
 
-const AUTHORIZE_URL = 'https://bitbucket.org/site/oauth2/authorize';
-const TOKEN_URL = 'https://bitbucket.org/site/oauth2/access_token';
+// Public Bitbucket OAuth 2.0 endpoints (RFC 6749) - URLs, not credentials.
+const OAUTH_BASE_URL = 'https://bitbucket.org/site/oauth2';
+const AUTHORIZE_URL = `${OAUTH_BASE_URL}/authorize`;
+const TOKEN_URL = `${OAUTH_BASE_URL}/access_token`;
 
 /** Random CSRF state value tying an authorize request to its callback. */
 function createState() {
