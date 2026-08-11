@@ -31,7 +31,8 @@ async function exchangeCodeForTokens(code, config, httpClient) {
     { grant_type: 'authorization_code', code, redirect_uri: redirectUri },
     auth,
   );
-  return { accessToken: response.access_token, refreshToken: response.refresh_token };
+  const { access_token: accessToken, refresh_token: refreshToken } = response;
+  return { accessToken, refreshToken };
 }
 
 module.exports = {
