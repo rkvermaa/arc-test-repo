@@ -12,7 +12,7 @@ const { createTokenStore } = require('../../src/store/tokenStore');
 
 const CONFIG = {
   clientId: 'cid',
-  clientSecret: 'secret',
+  clientSecret: 'test-placeholder-not-a-real-secret',
   redirectUri: 'https://app/settings/bitbucket/callback',
 };
 
