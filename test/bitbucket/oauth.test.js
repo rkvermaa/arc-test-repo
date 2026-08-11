@@ -37,7 +37,7 @@ test('exchangeCodeForTokens posts the auth-code grant and maps the response', as
   };
   const tokens = await exchangeCodeForTokens(
     'the-code',
-    { clientId: 'cid', clientSecret: 'secret', redirectUri: 'https://app/cb' },
+    { clientId: 'cid', clientSecret: 'test-placeholder-not-a-real-secret', redirectUri: 'https://app/cb' },
     httpClient,
   );
   assert.deepEqual(tokens, { accessToken: 'AT', refreshToken: 'RT' });
@@ -48,5 +48,5 @@ test('exchangeCodeForTokens posts the auth-code grant and maps the response', as
     code: 'the-code',
     redirect_uri: 'https://app/cb',
   });
-  assert.deepEqual(calls[0].auth, { clientId: 'cid', clientSecret: 'secret' });
+  assert.deepEqual(calls[0].auth, { clientId: 'cid', clientSecret: 'test-placeholder-not-a-real-secret' });
 });
